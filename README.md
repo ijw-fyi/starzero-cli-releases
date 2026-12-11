@@ -252,7 +252,8 @@ is the exception: its transcript streams as NDJSON events, then the usual `{ "ok
 
 Every command is non-interactive and deterministic, with `--json` everywhere. The binary carries its
 own documentation: `starzero help "<what you want to do>"` prints the sections and the command help
-that match, and `starzero help <topic>` prints one whole document. The documents ship inside the binary; the table lists them.
+that match, and `starzero help <topic>` prints one whole document; `starzero --help` ends with the
+topics and examples. The documents ship inside the binary; the table lists them.
 
 | Topic | Covers |
 | --- | --- |
