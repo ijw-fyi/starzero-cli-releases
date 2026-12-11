@@ -29,8 +29,11 @@ sudo mv starzero /usr/local/bin/
 starzero --version
 ```
 
-Every release also carries `SHA256SUMS` for checking the download. Optional: an `ffprobe` on `PATH`
-(from ffmpeg) lets `media upload` estimate credits and skip files that are not media.
+From then on `starzero upgrade` replaces the binary with the latest release in place (`sudo starzero upgrade`
+when it sits in a system folder), and `starzero upgrade <version>` with the version named, a downgrade included;
+the archive is checked against the release's `SHA256SUMS` before the swap. Every release carries `SHA256SUMS`
+for checking a download by hand. Optional: an `ffprobe` on `PATH` (from ffmpeg) lets `media upload` estimate
+credits and skip files that are not media.
 
 ## Authenticate
 
@@ -92,6 +95,7 @@ starzero library create --name "Interviews"
 starzero folder create --library <lib> --path /raw
 starzero media upload --library <lib> --folder /raw *.mp4        # returns when the bytes are stored
 starzero media import --library <lib> https://www.youtube.com/watch?v=...   # a video URL the server fetches itself
+starzero media import --library <lib> --items resolve.json          # a long list, or a name and metadata per video: a JSON file of items, or a saved media resolve --json output
 starzero media resolve --library <lib> https://www.youtube.com/playlist?list=...   # the videos behind a playlist, channel or folder share, minus those already in the library; nothing imported
 starzero media watch  --library <lib> <mediaId>...               # blocks until processing finishes
 starzero media list   --library <lib> --status completed
@@ -157,6 +161,8 @@ then on, billed like a turn.
 
 ```sh
 starzero chat create --library <lib> --content <mediaId> --title "Report"   # prints the chat id and app link
+starzero chat settings                                            # the settings a new chat starts from, in the --settings file's shape
+starzero chat create --library <lib> --settings settings.json     # this chat on other models, rules or flags; set replaces, null removes, omitted inherits
 starzero chat send <chatId> --message "Summarise the interview"   # streams the turn as it happens
 starzero chat send <chatId> --message-file brief.md --file notes.md   # message from a file, notes.md attached
 starzero chat get <chatId>                                        # transcript (last 20 entries) and whether it is still working
@@ -179,7 +185,7 @@ any chat; `chat send --file` uploads into the chat it sends to. Any key attaches
 starzero artifact upload logo.png brief.pdf                       # account-level artifacts, one row per file with its key
 starzero artifact list --chat <chatId>                            # one chat's artifacts
 starzero artifact list --type pdf                                 # the whole account, newest first, paged (--limit, --cursor)
-starzero artifact url <type>/<id>                                 # presigned URL for one artifact (curl it)
+starzero artifact url <type>/<id>                                 # public download link for one artifact, no expiry (curl it)
 ```
 
 ### Skills
@@ -190,13 +196,13 @@ reads and writes them as a folder, one SKILL.md, or the `.skill` archive the app
 exchange, the same layout Claude Code skills use on disk.
 
 ```sh
-starzero skill list                                               # NAME, IMPORTANT, UPDATED, DESCRIPTION
+starzero skill list                                               # NAME, IMPORTANT, WRITE-ONLY, UPDATED, DESCRIPTION
 starzero skill get cold-open                                      # SKILL.md as stored, then its files by path and size
 starzero skill get cold-open --path references/style.md           # one file
 starzero skill pull cold-open --out skills                        # writes skills/cold-open/SKILL.md and the files beside it
 starzero skill pull cold-open --zip                               # writes cold-open.skill, the archive the app imports
 starzero skill push skills/cold-open                              # a folder, a SKILL.md or a .skill; exit 8 if the name is taken
-starzero skill push skills/cold-open --replace                    # replace it whole: important and the files follow the push
+starzero skill push skills/cold-open --replace                    # replace it whole: important and the files follow the push; write-only stays on
 starzero skill set cold-open important on                         # list it with its description in the agent's prompt
 ```
 
@@ -242,18 +248,16 @@ wrong, and nothing is scheduled.
 
 Add `--json` to any command for one JSON document on stdout, or set `STARZERO_JSON=1`. `chat send`
 is the exception: its transcript streams as NDJSON events, then the usual `{ "ok": true, ... }` line.
-
 ## For agents
 
 Every command is non-interactive and deterministic, with `--json` everywhere. The binary carries its
 own documentation: `starzero help "<what you want to do>"` prints the sections and the command help
-that match, and `starzero help <topic>` prints one whole document. The topics, and the two sections
-after them, are the documentation as the binary carries it.
+that match, and `starzero help <topic>` prints one whole document. The documents ship inside the binary; the table lists them.
 
 | Topic | Covers |
 | --- | --- |
 | `starzero help billing` | Credits: how much does it cost, how many credits do I have, credits left, balance, billing, what bills, confirm before spending, estimate the cost, refused for credits, exit 5, one run at a time, low balance |
-| `starzero help chats` | Agent chats: edit a video with the agent, brief the agent, make it 9:16 with captions, cut these interviews into a recap, add a lower-third, apply my brand kit and render, generate a voiceover, add music, scan the whole library, continue my chat, send a message to the agent, the agent asked a question, compact the chat, context is full, attach a file to the chat, make graphics for the video, what did the chat render |
+| `starzero help chats` | Agent chats: edit a video with the agent, brief the agent, make it 9:16 with captions, cut these interviews into a recap, add a lower-third, apply my brand kit and render, generate a voiceover, add music, scan the whole library, continue my chat, send a message to the agent, the agent asked a question, compact the chat, context is full, attach a file to the chat, make graphics for the video, what did the chat render, run this chat on a different model, give the agent standing rules for one chat, chat settings |
 | `starzero help conventions` | Reading the CLI's output: how do I read the output, what does the JSON look like, parse the result, warnings and hints, the next command to run, find the right command, which command does what, human output or --json, the update line on stderr, no prompts, non-interactive, delete something, print-traffic |
 | `starzero help environment` | Environment variables: environment variables, set the API key in the environment, config dir, where the credentials file lives, JSON by default, override the API URL, turn off crash reports, turn off the update check, debug an internal error |
 | `starzero help exit-codes` | Exit codes: what does exit code 3 mean, the command failed, exit 5, exit 6, exit 7, exit 8, exit 130, what to do after an error, the pipe closed early, usage error |
@@ -262,11 +266,11 @@ after them, are the documentation as the binary carries it.
 | `starzero help moments` | Finding moments: find where they talk about, search my library for, which clip shows, find the moment when, grab a frame at, download the original, get a link to the original, compile those moments, preview the moments I found, search transcript, search visual, media thumbnail, media download |
 | `starzero help publishing` | Social publishing (experimental): schedule a post, publish the render to a social account, linked accounts, which posts are scheduled this month, cancel a post, retry a post, edit a scheduled post, the account was disconnected |
 | `starzero help renders` | Renders and outputs: share the run, share the clips, give me a link to the video, download the output, where are my rendered videos, thumbnail of that render, the share link expired, stop sharing the run, make a preview from the moments I found, render id, output url, output share |
-| `starzero help skills` | Skills: save this as a StarZero skill, write a skill for the agent, show my StarZero skills, push this skill, pull my skill to disk, edit a stored skill, mark a skill important, replace a skill, SKILL.md, the instructions the agent loads with /name |
-| `starzero help upload` | Uploads and imports: upload these files, upload a folder of recordings, put this video online, add this YouTube link to my library, import this playlist, import this channel, import these videos, get a recording into StarZero, is my footage done processing, dry run, credit estimate for an upload, already uploaded, create a library, make a folder, media upload, media import, media resolve |
+| `starzero help skills` | Skills: save this as a StarZero skill, write a skill for the agent, show my StarZero skills, push this skill, pull my skill to disk, edit a stored skill, mark a skill important, replace a skill, a write-only skill nobody can download, SKILL.md, the instructions the agent loads with /name |
+| `starzero help updating` | Updating the binary: how do I update the CLI, upgrade starzero, install a newer version, is there a new version, get the latest release, downgrade to an older version, sudo starzero upgrade, cannot write to the folder, another upgrade is running, exit 8 |
+| `starzero help upload` | Uploads and imports: upload these files, upload a folder of recordings, put this video online, add this YouTube link to my library, import this playlist, import this channel, import these videos, get a recording into StarZero, is my footage done processing, dry run, credit estimate for an upload, already uploaded, create a library, make a folder, media upload, media import, media resolve, import a long list of URLs, items file, hundreds of videos, import videos with their own names, name each imported video, metadata per video |
 | `starzero help waiting` | Waiting for work to finish: is my run finished, is my footage done processing, wait for the upload to process, watch a run, how long does it take, the watch ended early, resume waiting, exit 6, exit 7, exit 130, Ctrl-C left the run going |
 | `starzero help workflows` | Workflow runs and podcast clips: run the workflow, start an instance of a template, what variables does this template need, is my run finished, what have I run, cancel the run, which media did the run use, shared template, make clips from this podcast, cut this into shorts, vertical clips for TikTok, reels from this interview, caption styles |
-
 ## Exit codes
 
 Exit codes decide, stdout informs. Read the code first, then the view on stdout and the error on stderr.
@@ -274,11 +278,11 @@ Exit codes decide, stdout informs. Read the code first, then the view on stdout 
 | Code | Meaning | What to do |
 | --- | --- | --- |
 | 0 | success | continue |
-| 1 | runtime or API error | read stderr; a cancelled run also ends here. `INTERNAL` is a bug in the CLI, reported by the CLI itself: relay the message and the event id; a re-run rarely helps. `FILE_ERROR` means the disk refused a read or write of the path it names. `CREDENTIALS_LOCKED` means another process held the login; run the command again |
+| 1 | runtime or API error | read stderr; a cancelled run also ends here. `INTERNAL` is a bug in the CLI, reported by the CLI itself: relay the message and the event id; a re-run rarely helps. `FILE_ERROR` means the disk refused a read or write of the path it names. `CREDENTIALS_LOCKED` means another process held the login; run the command again. `RATE_LIMITED` is the server's request limit, spent: the hint says when it resets; re-run then, and send a list in one command (`starzero help upload`) |
 | 2 | usage error | fix the flags; `--help` shows the accepted values |
 | 3 | authentication or missing scope: the browser login was revoked or comes from a CLI before 0.16.0, no credential, a bad credential, or a scope the credential lacks | log in again (`starzero help login`), then re-run |
 | 4 | not found | check the id came from a list or view |
-| 5 | refused before sending anything (credits, storage, invalid variables, a social post the server refused at preflight, a compaction with nothing new to compact) | report the numbers; nothing was billed; `starzero credits` shows the balance; for `chat compact`, send a message first |
+| 5 | refused, and nothing was started, billed or changed: credits, storage, invalid variables, a social post the server refused at preflight, a compaction with nothing new to compact, a write-only skill (nobody reads one back) | report what stderr names; for credits and storage, `starzero credits` shows the balance; for `chat compact`, send a message first; for `SKILL_WRITE_ONLY`, tell the user the skill cannot be shown (`starzero help skills`) |
 | 6 | the wait ended early: a watch gave up, or a request went unanswered; the operation may still be running | run the resume command from the hint; for `output render` the disconnect cancelled the render |
 | 7 | partial success (some files or media failed; details on stdout) | inspect the status column or sessions table; retrying is a separate decision |
 | 8 | conflict (a local file exists, a skill name is taken, the agent is busy with a message, a server conflict) | choose another `--out`, or ask before `--force`; for `skill push`, ask before `--replace`; for `chat send` and `chat compact`, `chat get` until `processing` is false |
@@ -298,13 +302,14 @@ When the reader of stdout closes the pipe early (`| head`, a pager quit), the CL
 | `STARZERO_API_URL` | assets API base URL override |
 | `STARZERO_WORKFLOW_API_URL` | workflow API base URL override |
 | `STARZERO_CHAT_API_URL` | chat (agents) API base URL override |
+| `STARZERO_ARTIFACTS_URL` | artifacts origin override, where `artifact url` links point |
 | `STARZERO_DEBUG=1` | print stack traces for internal errors |
 | `DO_NOT_TRACK=1` | never report a crash and never check for a newer release (any value works) |
 | `CI` | set by CI systems; turns the update check off |
+| `SUDO_UID` | set by `sudo`; turns the update check off for that run, so `sudo starzero upgrade` writes nothing of root's into your config directory |
 | `STARZERO_SENTRY_DSN` | where a release binary reports crashes; empty turns reporting off, a DSN of your own replaces ours |
 
-The `--api-url`, `--workflow-api-url` and `--chat-api-url` flags override the three URL variables for one command. The config directory holds the credential (`credentials`), a half-finished `--no-browser` login (`login-pending.json`), the templates this machine has used (`templates.json`) and the day's update check (`update-check.json`).
-
+The `--api-url`, `--workflow-api-url`, `--chat-api-url` and `--artifacts-url` flags override the four URL variables for one command. The config directory holds the credential (`credentials`), a half-finished `--no-browser` login (`login-pending.json`), the templates this machine has used (`templates.json`) and the day's update check (`update-check.json`).
 ## Changes
 
 Each release lists what changed on its release page.
